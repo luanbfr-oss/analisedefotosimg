@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FotoIA - Assistente de Fotografia com 3 IAs</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f1ed;
+      color: #232323;
+      line-height: 1.5;
+    }
+
+    header {
+      background: #1d1d20;
+      color: #f5f5f5;
+      padding: 28px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: 1px; color: #f0b44c; }
+    header p { margin: 0 auto; max-width: 760px; }
+
+    .aviso {
+      max-width: 900px;
+      margin: 16px auto 0;
+      padding: 12px 16px;
+      background: #fff4d6;
+      border: 1px solid #e8c45c;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+
+    .cartao {
+      background: #ffffff;
+      border: 1px solid #e0dcd4;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .cartao h2 { margin: 0 0 12px; font-size: 1.15rem; }
+
+    .num {
+      display: inline-block;
+      width: 26px; height: 26px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 50%;
+      background: #1d1d20;
+      color: #f0b44c;
+      font-size: 0.9rem;
+      margin-right: 6px;
+    }
+
+    .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .grade { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.92rem; font-weight: 600; margin-bottom: 10px; }
+    label.termo { font-weight: 400; }
+
+    input[type="text"], input[type="password"], textarea, select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px 10px;
+      border: 1px solid #c9c4ba;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 400;
+      background: #fff;
+    }
+    textarea { resize: vertical; }
+
+    button, .botao {
+      display: inline-block;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #1d1d20;
+      color: #f0b44c;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      margin: 4px 0;
+    }
+    button:hover:not(:disabled), .botao:hover { background: #343439; }
+    button:disabled { background: #bdb9b0; color: #eee; cursor: not-allowed; }
+
+    .status { min-height: 1.3em; margin: 6px 0; font-size: 0.92rem; }
+    .status.ok { color: #1b6e32; }
+    .status.erro { color: #b3261e; font-weight: 600; }
+    .status.carregando { color: #7a5b00; }
+
+    .alerta {
+      background: #fde7e5;
+      border: 1px solid #e3a09b;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .dica { font-size: 0.85rem; color: #5d5a54; }
+    .explicacao { font-style: italic; color: #3b3b3b; }
+
+    .caixa {
+      background: #f4f6f8;
+      border: 1px solid #dce1e8;
+      border-radius: 6px;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.85rem;
+    }
+
+    .foto { max-width: 100%; max-height: 420px; border-radius: 6px; margin: 8px 0; border: 1px solid #ddd; }
+
+
+    footer { text-align: center; font-size: 0.8rem; color: #6b675f; padding: 20px; }
+
+    .cartao[hidden] { display: none; }
+
+    details.cartao summary { cursor: pointer; }
+    details.cartao[open] summary { margin-bottom: 8px; }
+
+    .passos {
+      display: flex;
+      gap: 6px;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+    }
+    .passos li {
+      flex: 1;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #7a766e;
+      background: #e6e2da;
+      border-radius: 20px;
+      padding: 6px 4px;
+    }
+    .passos li span {
+      display: inline-block;
+      width: 20px; height: 20px; line-height: 20px;
+      border-radius: 50%;
+      background: #c9c4ba;
+      color: #fff;
+      font-size: 0.75rem;
+      margin-right: 3px;
+    }
+    .passos li.ativo { background: #1d1d20; color: #f0b44c; font-weight: 600; }
+    .passos li.ativo span { background: #f0b44c; color: #1d1d20; }
+    .passos li.feito { background: #d8ead9; color: #1b6e32; }
+    .passos li.feito span { background: #1b6e32; }
+    @media (max-width: 640px) { .passos li { font-size: 0; } .passos li span { font-size: 0.8rem; margin: 0; } }
+
+    .navegacao {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid #eee8dd;
+    }
+    button.secundario { background: #e6e2da; color: #232323; }
+    button.secundario:hover:not(:disabled) { background: #d6d1c6; }
+
+    details.como {
+      background: #eef3fb;
+      border: 1px solid #cbd9ef;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    details.como summary { cursor: pointer; font-weight: 600; color: #1f4a8a; }
+    details.como ul { margin: 8px 0 2px; padding-left: 20px; }
+    code { background: #f1ede5; padding: 1px 4px; border-radius: 3px; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>FotoIA</h1>
+    <p>Assistente de fotografia: <strong>Azure Vision</strong> analisa a foto, <strong>Groq (Llama)</strong> cria o comando de edição do <strong>ImageMagick</strong> e <strong>Gemini</strong> escreve o post para as redes sociais.</p>
+  </header>
+
+  <div class="aviso">
+    <strong>Conteúdo gerado por IA.</strong> Análises, comandos e textos podem conter erros ou imprecisões. Revise tudo antes de usar ou publicar.
+    A foto é enviada <strong>somente ao Azure</strong> (Microsoft) para análise; Groq e Gemini recebem apenas o <em>texto</em> da análise.
+    Evite fotos com pessoas sem o consentimento delas.
+  </div>
+
+  <main>
+
+    <details class="cartao" open>
+      <summary><strong>Chaves das APIs</strong> (preencha antes de começar)</summary>
+      <p class="dica">As chaves ficam só na memória desta página: não são salvas nem enviadas a ninguém além do próprio serviço. Ao recarregar a página, é preciso informar de novo.</p>
+      <div class="grade">
+        <label>Endpoint do Azure Vision
+          <input type="text" id="endpointAzure" placeholder="https://seu-recurso.cognitiveservices.azure.com/">
+        </label>
+        <label>Chave do Azure Vision
+          <input type="password" id="chaveAzure" placeholder="chave do Azure">
+        </label>
+        <label>Chave do Groq
+          <input type="password" id="chaveGroq" placeholder="gsk_...">
+        </label>
+        <label>Modelo do Groq
+          <input type="text" id="modeloGroq" value="llama-3.3-70b-versatile">
+        </label>
+        <label>Chave do Google Gemini
+          <input type="password" id="chaveGemini" placeholder="AIza...">
+        </label>
+        <label>Modelo do Gemini
+          <input type="text" id="modeloGemini" value="gemini-flash-latest">
+        </label>
+      </div>
+    </details>
+
+    <ol class="passos">
+      <li id="marcador1" class="ativo"><span>1</span> Foto</li>
+      <li id="marcador2"><span>2</span> Análise</li>
+      <li id="marcador3"><span>3</span> Ajuste</li>
+      <li id="marcador4"><span>4</span> Post</li>
+      <li id="marcador5"><span>5</span> Resumo</li>
+    </ol>
+
+    <section class="cartao" id="etapa1">
+      <h2>Etapa 1 - Escolha a foto</h2>
+      <details class="como">
+        <summary>Como funciona esta etapa</summary>
+        <ul>
+          <li>O arquivo escolhido é lido pelo navegador (nada é enviado ainda).</li>
+          <li>O ImageMagick (WebAssembly) reduz a foto a no máximo 1600 px e converte para JPG: o Azure aceita até 4 MB.</li>
+          <li>Você precisa marcar a declaração de direito de uso (cuidado ético com privacidade).</li>
+        </ul>
+      </details>
+
+      <input type="file" id="arquivoFoto" accept="image/jpeg,image/png" onchange="aoEscolherFoto()"><br><br>
+      <label class="termo">
+        <input type="checkbox" id="termoUso" onchange="atualizarBotoes()">
+        Tenho direito de usar esta imagem e, se houver pessoas nela, elas concordam com o envio da foto ao Azure para análise.
+      </label>
+      <p id="statusFoto" class="status"></p>
+      <div id="previaArea" hidden>
+        <strong>Foto original:</strong><br>
+        <img id="previaOriginal" class="foto" alt="Foto original escolhida">
+      </div>
+
+      <div class="navegacao">
+        <span></span>
+        <button id="btnProx1" onclick="proximaEtapa()" disabled>Próxima etapa &rarr;</button>
+      </div>
+    </section>
+
+    <section class="cartao" id="etapa2" hidden>
+      <h2>Etapa 2 - IA 1: Azure Vision analisa a imagem</h2>
+      <details class="como">
+        <summary>Como funciona esta etapa</summary>
+        <ul>
+          <li>O navegador envia os bytes da foto ao Azure com um <code>fetch</code> (método POST).</li>
+          <li>A chave vai no cabeçalho <code>Ocp-Apim-Subscription-Key</code>.</li>
+          <li>O Azure devolve um JSON com descrição, tags, objetos e cores.</li>
+          <li>Esse resultado será reaproveitado pelo Groq (etapa 3) e pelo Gemini (etapa 4).</li>
+        </ul>
+      </details>
+
+      <button id="btnAzure" onclick="analisarComAzure()" disabled>Analisar com Azure Vision</button>
+      <p id="statusAzure" class="status"></p>
+      <p id="avisoPessoas" class="alerta" hidden>
+        Atenção: a análise indica que pode haver pessoas na foto. Confirme que você tem autorização para usar e publicar esta imagem.
+      </p>
+      <pre id="resultadoAzure" class="caixa" hidden></pre>
+      <details>
+        <summary>Ver JSON bruto devolvido pelo Azure</summary>
+        <pre id="jsonAzure" class="caixa">Aguardando análise...</pre>
+      </details>
+
+      <div class="navegacao">
+        <button class="secundario" onclick="etapaAnterior()">&larr; Voltar</button>
+        <button id="btnProx2" onclick="proximaEtapa()" disabled>Próxima etapa &rarr;</button>
+      </div>
+    </section>
+
+    <section class="cartao" id="etapa3" hidden>
+      <h2>Etapa 3 - IA 2: Groq (Llama) cria o comando do ImageMagick</h2>
+      <details class="como">
+        <summary>Como funciona esta etapa</summary>
+        <ul>
+          <li>O Groq recebe a análise do Azure (texto) e o seu pedido, e responde com um JSON: <code>explicacao</code> e <code>comando</code>.</li>
+          <li>Você revisa (e pode editar) e só então o ImageMagick roda o comando, dentro do navegador.</li>
+          <li>O ImageMagick roda dentro do navegador (WebAssembly), não em servidor.</li>
+        </ul>
+      </details>
+
+      <label>O que você quer fazer com a foto?
+        <textarea id="pedidoEdicao" rows="2" placeholder="Ex: deixar mais quente, com mais contraste e um pouco mais nítida"></textarea>
+      </label>
+      <button id="btnComando" onclick="pedirComandoAoGroq()" disabled>Pedir comando ao Groq</button>
+      <p id="statusGroq" class="status"></p>
+      <p id="explicacaoGroq" class="explicacao"></p>
+
+      <label>Comando sugerido (você pode revisar e editar antes de aplicar):
+        <input type="text" id="campoComando" placeholder="As opções do ImageMagick aparecem aqui" oninput="atualizarBotoes()">
+      </label>
+      <button id="btnAplicar" onclick="aplicarComando()" disabled>Aplicar comando (ImageMagick no navegador)</button>
+      <p id="statusAplicar" class="status"></p>
+      <pre id="comandoCompleto" class="caixa" hidden></pre>
+
+      <div id="areaResultado" hidden>
+        <strong>Foto editada:</strong><br>
+        <img id="imgDepois" class="foto" alt="Foto editada pelo ImageMagick"><br>
+        <a id="linkBaixar" class="botao" download="foto-editada.jpg">Baixar foto editada</a>
+      </div>
+
+      <div class="navegacao">
+        <button class="secundario" onclick="etapaAnterior()">&larr; Voltar</button>
+        <button onclick="proximaEtapa()">Próxima etapa &rarr;</button>
+      </div>
+    </section>
+
+    <section class="cartao" id="etapa4" hidden>
+      <h2>Etapa 4 - IA 3: Gemini escreve o post</h2>
+      <details class="como">
+        <summary>Como funciona esta etapa</summary>
+        <ul>
+          <li>Montamos um prompt com a rede social, o tom, o seu contexto e a análise do Azure.</li>
+          <li>Cada rede tem regras próprias (tamanho, hashtags) no objeto <code>REGRAS_REDE</code>.</li>
+          <li>O prompt manda não inventar fatos nem descrever pessoas.</li>
+          <li>O texto aparece numa caixa editável: o sistema <strong>não publica sozinho</strong>.</li>
+        </ul>
+      </details>
+
+      <div class="grade">
+        <label>Rede social
+          <select id="redeSocial">
+            <option>Instagram</option>
+            <option>LinkedIn</option>
+            <option>X (Twitter)</option>
+            <option>Facebook</option>
+            <option>TikTok</option>
+          </select>
+        </label>
+        <label>Tom do texto
+          <select id="tomPost">
+            <option>inspirador</option>
+            <option>descontraído</option>
+            <option>profissional</option>
+            <option>bem-humorado</option>
+          </select>
+        </label>
+      </div>
+      <label>Contexto opcional (local, equipamento, história da foto)
+        <input type="text" id="contextoPost" placeholder="Ex: pôr do sol em Ouro Preto, foto feita com celular">
+      </label>
+      <button id="btnGemini" onclick="gerarPostComGemini()" disabled>Gerar post com Gemini</button>
+      <p id="statusGemini" class="status"></p>
+      <label>Post gerado (edite à vontade antes de publicar):
+        <textarea id="textoPost" rows="9" placeholder="O texto do post aparece aqui"></textarea>
+      </label>
+      <button onclick="copiarPost()">Copiar texto</button>
+
+      <div class="navegacao">
+        <button class="secundario" onclick="etapaAnterior()">&larr; Voltar</button>
+        <button onclick="proximaEtapa()">Próxima etapa &rarr;</button>
+      </div>
+    </section>
+
+    <section class="cartao" id="etapa5" hidden>
+      <h2>Etapa 5 - Resumo da sessão</h2>
+      <details class="como">
+        <summary>Como funciona esta etapa</summary>
+        <ul>
+          <li>Cada ação (foto, Azure, Groq, ImageMagick, Gemini) é guardada no array <code>historico</code>, só na memória.</li>
+          <li>[OK] = deu certo; [ERRO] = falhou. Nada é salvo depois que a página é fechada.</li>
+        </ul>
+      </details>
+
+      <h3>Histórico desta sessão</h3>
+      <pre id="listaHistorico" class="caixa"></pre>
+      <p class="dica">Lembrete: textos e comandos gerados por IA devem ser revisados. Este MVP não publica nada sozinho.</p>
+
+      <div class="navegacao">
+        <button class="secundario" onclick="etapaAnterior()">&larr; Voltar</button>
+        <button onclick="recomecar()">Começar de novo</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Trabalho Interdisciplinar II - Sprint 3 - MVP. Conteúdo gerado por IA: revise antes de usar.
+  </footer>
+
+  <script type="module">
+    import * as Magick from "./vendor/magickApi.js";
+    window.Magick = Magick;
+  </script>
+
+  <script>
+    let bytesBase = null;
+    let fotoPronta = false;
+    let analiseAzure = null;
+    let analiseConcluida = false;
+    let etapaAtual = 1;
+    const TOTAL_ETAPAS = 5;
+    const historico = [];
+
+    const DICAS = [
+      "-modulate BRILHO,SATURACAO,MATIZ (100 = sem mudança). Ex: -modulate 105,115,100",
+      "-brightness-contrast BRILHOxCONTRASTE (-100 a 100). Ex: -brightness-contrast 5x15",
+      "-sigmoidal-contrast FORCA,PONTO_MEDIO. Ex: -sigmoidal-contrast 3,50%",
+      "-contrast (aumenta o contraste)",
+      "+contrast (diminui o contraste)",
+      "-contrast-stretch PRETOxBRANCO. Ex: -contrast-stretch 1%x1%",
+      "-level PRETO,BRANCO,GAMA. Ex: -level 2%,98%,1.0",
+      "-gamma VALOR (1.0 = sem mudança; maior clareia). Ex: -gamma 1.1",
+      "-auto-level (ajusta os níveis automaticamente)",
+      "-auto-gamma (ajusta o brilho automaticamente)",
+      "-normalize (estica o histograma)",
+      "-sharpen RAIOxSIGMA (nitidez). Ex: -sharpen 0x1.0",
+      "-unsharp RAIOxSIGMA+GANHO+LIMIAR. Ex: -unsharp 0x1+0.8+0.02",
+      "-blur RAIOxSIGMA (desfoque). Ex: -blur 0x2",
+      "-despeckle (reduz ruído)",
+      "-colorspace Gray (preto e branco) ou -colorspace sRGB",
+      "-fill #RRGGBB (cor em hexadecimal, usada antes de -colorize). Ex: -fill #FFA500",
+      "-colorize PORCENTAGEM (tinge com a cor do -fill). Ex: -fill #FFA500 -colorize 10%",
+      "-sepia-tone PORCENTAGEM. Ex: -sepia-tone 80%",
+      "-background #RRGGBB (usada antes de -vignette). Ex: -background #000000",
+      "-vignette RAIOxSIGMA (escurece as bordas). Ex: -background #000000 -vignette 0x30",
+      "-rotate GRAUS. Ex: -rotate 90",
+      "-flip (espelha na vertical)",
+      "-flop (espelha na horizontal)",
+      "-resize LARGURAxALTURA ou PORCENTAGEM. Ex: -resize 50%",
+      "-crop LARGURAxALTURA+X+Y (depois use +repage). Ex: -crop 800x800+100+50 +repage",
+      "+repage (use depois de -crop)",
+      "-quality 1-100 (qualidade do JPG). Ex: -quality 90"
+    ];
+
+
+    function pegar(id) {
+      return document.getElementById(id);
+    }
+
+    function mostrarStatus(id, texto, tipo) {
+      const elemento = pegar(id);
+      elemento.innerText = texto;
+      elemento.className = "status " + tipo;
+    }
+
+    function registrarHistorico(servico, resumo, deuCerto) {
+      const hora = new Date().toLocaleTimeString("pt-BR");
+      let situacao = "ERRO";
+      if (deuCerto) {
+        situacao = "OK";
+      }
+      historico.push(hora + " [" + situacao + "] " + servico + ": " + resumo);
+      desenharHistorico();
+    }
+
+    function desenharHistorico() {
+      if (historico.length === 0) {
+        pegar("listaHistorico").innerText = "Nenhuma ação realizada ainda.";
+      } else {
+        pegar("listaHistorico").innerText = historico.join("\n");
+      }
+    }
+
+    function irParaEtapa(numero) {
+      etapaAtual = numero;
+      for (let i = 1; i <= TOTAL_ETAPAS; i++) {
+        pegar("etapa" + i).hidden = (i !== numero);
+        if (i < numero) {
+          pegar("marcador" + i).className = "feito";
+        } else if (i === numero) {
+          pegar("marcador" + i).className = "ativo";
+        } else {
+          pegar("marcador" + i).className = "";
+        }
+      }
+      if (numero === 5) {
+        desenharHistorico();
+      }
+      window.scrollTo(0, 0);
+    }
+
+    function proximaEtapa() {
+      if (etapaAtual < TOTAL_ETAPAS) {
+        irParaEtapa(etapaAtual + 1);
+      }
+    }
+
+    function etapaAnterior() {
+      if (etapaAtual > 1) {
+        irParaEtapa(etapaAtual - 1);
+      }
+    }
+
+    function recomecar() {
+      location.reload();
+    }
+
+    function atualizarBotoes() {
+      pegar("btnProx1").disabled = !(fotoPronta && pegar("termoUso").checked);
+      pegar("btnProx2").disabled = !analiseConcluida;
+      pegar("btnAzure").disabled = !(fotoPronta && pegar("termoUso").checked);
+      pegar("btnComando").disabled = !analiseConcluida;
+      pegar("btnGemini").disabled = !analiseConcluida;
+      pegar("btnAplicar").disabled = !(fotoPronta && pegar("campoComando").value.trim() !== "");
+    }
+
+    async function lerErroDaResposta(resposta, servico) {
+      const detalhe = await resposta.text();
+      if (resposta.status === 401 || resposta.status === 403) {
+        return servico + ": chave inválida, expirada ou sem permissão (erro " + resposta.status + ").";
+      }
+      if (resposta.status === 429) {
+        return servico + ": limite de uso atingido (erro 429). Aguarde um pouco ou confira a cota da chave.";
+      }
+      return servico + ": erro " + resposta.status + ". " + detalhe.substring(0, 300);
+    }
+
+    function traduzirErro(erro, servico) {
+      if (erro.name === "TypeError") {
+        return servico + ": não consegui me comunicar com o serviço. Verifique a internet, o endpoint e a chave.";
+      }
+      return erro.message;
+    }
+
+    function extrairJSON(texto) {
+      const inicio = texto.indexOf("{");
+      const fim = texto.lastIndexOf("}");
+      if (inicio === -1 || fim === -1) {
+        throw new Error("A IA não devolveu um JSON válido.");
+      }
+      return JSON.parse(texto.substring(inicio, fim + 1));
+    }
+
+    async function executarImageMagick(arquivosEntrada, comando, nomeSaida) {
+      if (!window.Magick) {
+        throw new Error("O ImageMagick ainda não carregou. Abra a página por um servidor (http://...) e não direto do arquivo.");
+      }
+      const resultado = await window.Magick.Call(arquivosEntrada, comando);
+      for (let i = 0; i < resultado.length; i++) {
+        if (resultado[i].name === nomeSaida) {
+          return resultado[i].blob;
+        }
+      }
+      throw new Error("O ImageMagick não gerou a imagem. Verifique o comando.");
+    }
+
+    async function aoEscolherFoto() {
+      const arquivo = pegar("arquivoFoto").files[0];
+
+      fotoPronta = false;
+      analiseConcluida = false;
+      analiseAzure = null;
+      bytesBase = null;
+      pegar("resultadoAzure").hidden = true;
+      pegar("avisoPessoas").hidden = true;
+      pegar("jsonAzure").innerText = "Aguardando análise...";
+      pegar("areaResultado").hidden = true;
+      pegar("comandoCompleto").hidden = true;
+      pegar("campoComando").value = "";
+      pegar("explicacaoGroq").innerText = "";
+      mostrarStatus("statusAzure", "", "");
+      mostrarStatus("statusGroq", "", "");
+      mostrarStatus("statusAplicar", "", "");
+      atualizarBotoes();
+
+      if (!arquivo) {
+        pegar("previaArea").hidden = true;
+        mostrarStatus("statusFoto", "", "");
+        return;
+      }
+      if (arquivo.type !== "image/jpeg" && arquivo.type !== "image/png") {
+        mostrarStatus("statusFoto", "Formato não suportado. Escolha uma foto JPG ou PNG.", "erro");
+        pegar("previaArea").hidden = true;
+        return;
+      }
+
+      pegar("previaOriginal").src = URL.createObjectURL(arquivo);
+      pegar("previaArea").hidden = false;
+      mostrarStatus("statusFoto", "Preparando a foto com o ImageMagick...", "carregando");
+
+      try {
+        const buffer = await arquivo.arrayBuffer();
+        let nomeEntrada = "entrada.jpg";
+        if (arquivo.type === "image/png") {
+          nomeEntrada = "entrada.png";
+        }
+        const arquivos = [{ name: nomeEntrada, content: new Uint8Array(buffer) }];
+        const comando = ["convert", nomeEntrada, "-auto-orient", "-background", "#FFFFFF", "-flatten",
+                         "-resize", "1600x1600>", "-quality", "90", "base.jpg"];
+        const blob = await executarImageMagick(arquivos, comando, "base.jpg");
+        bytesBase = new Uint8Array(await blob.arrayBuffer());
+        fotoPronta = true;
+        mostrarStatus("statusFoto", "Foto pronta (" + Math.round(bytesBase.length / 1024) + " KB). Marque a declaração acima e clique em Próxima etapa.", "ok");
+        registrarHistorico("Foto", "foto carregada e preparada pelo ImageMagick", true);
+      } catch (erro) {
+        mostrarStatus("statusFoto", "Não foi possível preparar a foto. " + erro.message, "erro");
+        registrarHistorico("Foto", "falha ao preparar a foto", false);
+      }
+      atualizarBotoes();
+    }
+
+    async function chamarAzureVision(chave, endpoint) {
+      const urlAPI = endpoint.replace(/\/$/, "") + "/vision/v3.2/analyze?visualFeatures=Description,Tags,Color,Objects&language=pt";
+
+      const resposta = await fetch(urlAPI, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Ocp-Apim-Subscription-Key": chave
+        },
+        body: bytesBase
+      });
+
+      if (!resposta.ok) {
+        throw new Error(await lerErroDaResposta(resposta, "Azure Vision"));
+      }
+      return await resposta.json();
+    }
+
+    function resumoAnalise(dados) {
+      let texto = "";
+      if (dados.metadata) {
+        texto = texto + "Tamanho: " + dados.metadata.width + "x" + dados.metadata.height + " px\n";
+      }
+      if (dados.description && dados.description.captions && dados.description.captions.length > 0) {
+        const legenda = dados.description.captions[0];
+        texto = texto + "Descrição: " + legenda.text + " (confiança " + Math.round(legenda.confidence * 100) + "%)\n";
+      }
+      if (dados.tags && dados.tags.length > 0) {
+        texto = texto + "Tags: ";
+        for (let i = 0; i < dados.tags.length && i < 12; i++) {
+          texto = texto + dados.tags[i].name + " ";
+        }
+        texto = texto + "\n";
+      }
+      if (dados.objects && dados.objects.length > 0) {
+        texto = texto + "Objetos: ";
+        for (let j = 0; j < dados.objects.length; j++) {
+          texto = texto + dados.objects[j].object + " ";
+        }
+        texto = texto + "\n";
+      }
+      if (dados.color) {
+        texto = texto + "Foto em preto e branco: " + dados.color.isBWImg + "\n";
+        texto = texto + "Cor de fundo dominante: " + dados.color.dominantColorBackground + "\n";
+        texto = texto + "Cor de primeiro plano dominante: " + dados.color.dominantColorForeground + "\n";
+        texto = texto + "Cor de destaque: #" + dados.color.accentColor + "\n";
+      }
+      return texto;
+    }
+
+    function temPessoas(dados) {
+      const texto = JSON.stringify(dados.tags) + JSON.stringify(dados.objects);
+      const minusculo = texto.toLowerCase();
+      if (minusculo.indexOf("person") !== -1 || minusculo.indexOf("pessoa") !== -1) {
+        return true;
+      }
+      return false;
+    }
+
+    async function analisarComAzure() {
+      const chave = pegar("chaveAzure").value.trim();
+      const endpoint = pegar("endpointAzure").value.trim();
+
+      if (chave === "" || endpoint === "") {
+        mostrarStatus("statusAzure", "Preencha o endpoint e a chave do Azure no quadro de chaves (topo da página).", "erro");
+        return;
+      }
+
+      mostrarStatus("statusAzure", "Analisando a imagem na nuvem Azure...", "carregando");
+      pegar("btnAzure").disabled = true;
+
+      try {
+        const dados = await chamarAzureVision(chave, endpoint);
+        analiseAzure = dados;
+        analiseConcluida = true;
+
+        pegar("jsonAzure").innerText = JSON.stringify(dados, null, 2);
+        pegar("resultadoAzure").innerText = resumoAnalise(dados);
+        pegar("resultadoAzure").hidden = false;
+        pegar("avisoPessoas").hidden = !temPessoas(dados);
+
+        mostrarStatus("statusAzure", "Análise concluída. Conteúdo gerado por IA: pode conter erros.", "ok");
+        registrarHistorico("Azure Vision", "imagem analisada", true);
+      } catch (erro) {
+        mostrarStatus("statusAzure", traduzirErro(erro, "Azure Vision"), "erro");
+        registrarHistorico("Azure Vision", "falha na análise", false);
+      } finally {
+        atualizarBotoes();
+      }
+    }
+
+    function separarComando(texto) {
+      if (texto.trim() === "") {
+        throw new Error("O comando está vazio.");
+      }
+      const partes = texto.trim().split(" ");
+      const argumentos = [];
+      for (let i = 0; i < partes.length; i++) {
+        if (partes[i] !== "") {
+          argumentos.push(partes[i]);
+        }
+      }
+      return argumentos;
+    }
+
+    function montarInstrucoesGroq() {
+      let lista = "";
+      for (let i = 0; i < DICAS.length; i++) {
+        lista = lista + "- " + DICAS[i] + "\n";
+      }
+      return "Você é especialista em ImageMagick e edição de fotografia. " +
+        "Você recebe a análise automática de uma foto e o pedido de edição do usuário. " +
+        "Responda SOMENTE com um JSON válido, sem nenhum texto fora dele, no formato: " +
+        '{"explicacao": "1 a 3 frases em português explicando o que o comando faz", "comando": "opções do ImageMagick"}. ' +
+        "Regras: use as opções da lista abaixo, com valores no formato mostrado. " +
+        "Não inclua o nome do programa, nomes de arquivos, aspas, barras, pipes nem ponto e vírgula. " +
+        "Não use espaços dentro de um valor. Use ajustes moderados e naturais, evitando exageros. " +
+        "Se o pedido não puder ser feito com essas opções (por exemplo remover objetos), devolva o campo comando vazio e explique.\n\n" +
+        "Opções que você pode usar:\n" + lista;
+    }
+
+    async function chamarGroq(chave, modelo, pedido) {
+      const mensagem = "Análise da foto (feita pelo Azure Vision):\n" + resumoAnalise(analiseAzure) +
+                       "\nPedido do usuário: " + pedido;
+
+      const resposta = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + chave
+        },
+        body: JSON.stringify({
+          model: modelo,
+          temperature: 0.3,
+          max_tokens: 600,
+          messages: [
+            { role: "system", content: montarInstrucoesGroq() },
+            { role: "user", content: mensagem }
+          ]
+        })
+      });
+
+      if (!resposta.ok) {
+        throw new Error(await lerErroDaResposta(resposta, "Groq"));
+      }
+      const dados = await resposta.json();
+      return dados.choices[0].message.content;
+    }
+
+    async function pedirComandoAoGroq() {
+      const chave = pegar("chaveGroq").value.trim();
+      const modelo = pegar("modeloGroq").value.trim();
+      const pedido = pegar("pedidoEdicao").value.trim();
+
+      if (chave === "" || modelo === "") {
+        mostrarStatus("statusGroq", "Preencha a chave e o modelo do Groq no quadro de chaves (topo da página).", "erro");
+        return;
+      }
+      if (pedido === "") {
+        mostrarStatus("statusGroq", "Escreva o que você quer fazer com a foto.", "erro");
+        return;
+      }
+
+      mostrarStatus("statusGroq", "Groq está criando o comando...", "carregando");
+      pegar("btnComando").disabled = true;
+      pegar("explicacaoGroq").innerText = "";
+
+      try {
+        const texto = await chamarGroq(chave, modelo, pedido);
+        const resposta = extrairJSON(texto);
+
+        pegar("explicacaoGroq").innerText = "Groq: " + resposta.explicacao;
+
+        if (!resposta.comando || resposta.comando.trim() === "") {
+          pegar("campoComando").value = "";
+          mostrarStatus("statusGroq", "O Groq não conseguiu atender esse pedido com as opções disponíveis.", "erro");
+          registrarHistorico("Groq", "sem comando para o pedido: " + pedido, false);
+          return;
+        }
+
+        pegar("campoComando").value = resposta.comando.trim();
+        mostrarStatus("statusGroq", "Comando sugerido. Revise e clique em aplicar. Conteúdo gerado por IA.", "ok");
+        registrarHistorico("Groq", "comando sugerido: " + resposta.comando.trim(), true);
+      } catch (erro) {
+        mostrarStatus("statusGroq", traduzirErro(erro, "Groq"), "erro");
+        registrarHistorico("Groq", "falha ao gerar o comando", false);
+      } finally {
+        atualizarBotoes();
+      }
+    }
+
+    async function aplicarComando() {
+      mostrarStatus("statusAplicar", "Aplicando o comando...", "carregando");
+      pegar("btnAplicar").disabled = true;
+
+      try {
+        const argumentos = separarComando(pegar("campoComando").value);
+        const comando = ["convert", "base.jpg"].concat(argumentos).concat(["saida.jpg"]);
+
+        const arquivos = [{ name: "base.jpg", content: bytesBase.slice() }];
+        const blob = await executarImageMagick(arquivos, comando, "saida.jpg");
+
+        const endereco = URL.createObjectURL(blob);
+        pegar("imgDepois").src = endereco;
+        pegar("linkBaixar").href = endereco;
+        pegar("areaResultado").hidden = false;
+
+        pegar("comandoCompleto").innerText = "magick base.jpg " + argumentos.join(" ") + " saida.jpg";
+        pegar("comandoCompleto").hidden = false;
+
+        mostrarStatus("statusAplicar", "Comando aplicado com sucesso.", "ok");
+        registrarHistorico("ImageMagick", "comando aplicado: " + argumentos.join(" "), true);
+      } catch (erro) {
+        mostrarStatus("statusAplicar", "Não foi possível aplicar: " + erro.message, "erro");
+        registrarHistorico("ImageMagick", "falha ao aplicar o comando", false);
+      } finally {
+        atualizarBotoes();
+      }
+    }
+
+    function regrasDaRede(rede) {
+      if (rede === "Instagram") {
+        return "Legenda envolvente (até 2200 caracteres), com 1 a 3 emojis e de 6 a 10 hashtags.";
+      }
+      if (rede === "LinkedIn") {
+        return "Texto profissional, com uma reflexão ou aprendizado sobre fotografia, sem exagero de emojis e com no máximo 3 hashtags.";
+      }
+      if (rede === "X (Twitter)") {
+        return "Texto curto: legenda e hashtags juntas com no máximo 280 caracteres.";
+      }
+      if (rede === "Facebook") {
+        return "Texto simpático de 2 a 4 frases e no máximo 3 hashtags.";
+      }
+      return "Legenda curta e direta (até 150 caracteres) com 3 a 5 hashtags populares.";
+    }
+
+    async function chamarGemini(chave, modelo, prompt) {
+      const urlAPI = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent";
+
+      const resposta = await fetch(urlAPI, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": chave
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+
+      if (!resposta.ok) {
+        throw new Error(await lerErroDaResposta(resposta, "Gemini"));
+      }
+      const dados = await resposta.json();
+      if (!dados.candidates || dados.candidates.length === 0 || !dados.candidates[0].content) {
+        throw new Error("O Gemini não devolveu texto (a resposta pode ter sido bloqueada pelos filtros de segurança).");
+      }
+      return dados.candidates[0].content.parts[0].text;
+    }
+
+    async function gerarPostComGemini() {
+      const chave = pegar("chaveGemini").value.trim();
+      const modelo = pegar("modeloGemini").value.trim();
+      const rede = pegar("redeSocial").value;
+      const tom = pegar("tomPost").value;
+      let contexto = pegar("contextoPost").value.trim();
+
+      if (chave === "" || modelo === "") {
+        mostrarStatus("statusGemini", "Preencha a chave e o modelo do Gemini no quadro de chaves (topo da página).", "erro");
+        return;
+      }
+      if (contexto === "") {
+        contexto = "(nenhum)";
+      }
+
+      const prompt =
+        "Você é um social media especialista em fotografia. Escreva em português do Brasil um post para " + rede +
+        ", em tom " + tom + ".\n\n" +
+        "O que sabemos sobre a foto (análise automática):\n" + resumoAnalise(analiseAzure) + "\n" +
+        "Contexto informado pelo fotógrafo: " + contexto + "\n\n" +
+        "Regras da rede: " + regrasDaRede(rede) + "\n" +
+        "Não invente fatos que não estejam na análise ou no contexto. Não identifique nem descreva pessoas pelo rosto. " +
+        "Responda exatamente neste formato:\n" +
+        "LEGENDA: ...\nHASHTAGS: ...\nTEXTO ALTERNATIVO: (uma frase curta descrevendo a foto para acessibilidade)";
+
+      mostrarStatus("statusGemini", "Gemini está escrevendo o post...", "carregando");
+      pegar("btnGemini").disabled = true;
+
+      try {
+        const texto = await chamarGemini(chave, modelo, prompt);
+        pegar("textoPost").value = texto.trim();
+        mostrarStatus("statusGemini", "Post gerado. Conteúdo gerado por IA: revise antes de publicar.", "ok");
+        registrarHistorico("Gemini", "post gerado para " + rede, true);
+      } catch (erro) {
+        mostrarStatus("statusGemini", traduzirErro(erro, "Gemini"), "erro");
+        registrarHistorico("Gemini", "falha ao gerar o post", false);
+      } finally {
+        atualizarBotoes();
+      }
+    }
+
+    async function copiarPost() {
+      const texto = pegar("textoPost").value;
+      if (texto.trim() === "") {
+        mostrarStatus("statusGemini", "Não há texto para copiar.", "erro");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(texto);
+        mostrarStatus("statusGemini", "Texto copiado!", "ok");
+      } catch (erro) {
+        pegar("textoPost").select();
+        mostrarStatus("statusGemini", "Não consegui copiar automaticamente. Use Ctrl+C no texto selecionado.", "erro");
+      }
+    }
+
+    irParaEtapa(1);
+    atualizarBotoes();
+  </script>
+</body>
+</html>

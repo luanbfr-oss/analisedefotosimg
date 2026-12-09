@@ -185,12 +185,12 @@
 
   <header>
     <h1>FotoIA</h1>
-    <p>Assistente de fotografia: <strong>Azure Vision</strong> analisa a foto, <strong>Groq (Llama)</strong> cria o comando de edição do <strong>ImageMagick</strong> e <strong>Gemini</strong> escreve o post para as redes sociais.</p>
+    <p>Assistente de fotografia: <strong>Gemini</strong> analisa a foto, <strong>Groq (Llama)</strong> cria o comando de edição do <strong>ImageMagick</strong> e <strong>OpenRouter</strong> escreve o post para as redes sociais.</p>
   </header>
 
   <div class="aviso">
     <strong>Conteúdo gerado por IA.</strong> Análises, comandos e textos podem conter erros ou imprecisões. Revise tudo antes de usar ou publicar.
-    A foto é enviada <strong>somente ao Azure</strong> (Microsoft) para análise; Groq e Gemini recebem apenas o <em>texto</em> da análise.
+    A foto é enviada <strong>somente ao Gemini</strong> (Google) para análise; Groq e OpenRouter recebem apenas o <em>texto</em> da análise. Serviços gratuitos podem ter políticas próprias de uso dos dados enviados.
     Evite fotos com pessoas sem o consentimento delas.
   </div>
 
@@ -200,23 +200,23 @@
       <summary><strong>Chaves das APIs</strong> (preencha antes de começar)</summary>
       <p class="dica">As chaves ficam só na memória desta página: não são salvas nem enviadas a ninguém além do próprio serviço. Ao recarregar a página, é preciso informar de novo.</p>
       <div class="grade">
-        <label>Endpoint do Azure Vision
-          <input type="text" id="endpointAzure" placeholder="https://seu-recurso.cognitiveservices.azure.com/">
+        <label>Chave do Google Gemini (análise da imagem)
+          <input type="password" id="chaveGemini" placeholder="AIza..." autocomplete="off">
         </label>
-        <label>Chave do Azure Vision
-          <input type="password" id="chaveAzure" placeholder="chave do Azure">
+        <label>Modelo do Gemini
+          <input type="text" id="modeloGemini" value="gemini-flash-latest">
         </label>
-        <label>Chave do Groq
-          <input type="password" id="chaveGroq" placeholder="gsk_...">
+        <label>Chave do Groq (comando de edição)
+          <input type="password" id="chaveGroq" placeholder="gsk_..." autocomplete="off">
         </label>
         <label>Modelo do Groq
           <input type="text" id="modeloGroq" value="llama-3.3-70b-versatile">
         </label>
-        <label>Chave do Google Gemini
-          <input type="password" id="chaveGemini" placeholder="AIza...">
+        <label>Chave do OpenRouter (post)
+          <input type="password" id="chaveOpenRouter" placeholder="sk-or-..." autocomplete="off">
         </label>
-        <label>Modelo do Gemini
-          <input type="text" id="modeloGemini" value="gemini-flash-latest">
+        <label>Modelo do OpenRouter
+          <input type="text" id="modeloOpenRouter" value="openrouter/free">
         </label>
       </div>
     </details>
@@ -235,7 +235,7 @@
         <summary>Como funciona esta etapa</summary>
         <ul>
           <li>O arquivo escolhido é lido pelo navegador (nada é enviado ainda).</li>
-          <li>O ImageMagick (WebAssembly) reduz a foto a no máximo 1600 px e converte para JPG: o Azure aceita até 4 MB.</li>
+          <li>O ImageMagick (WebAssembly) reduz a foto a no máximo 1600 px e converte para JPG, deixando o envio mais leve e rápido.</li>
           <li>Você precisa marcar a declaração de direito de uso (cuidado ético com privacidade).</li>
         </ul>
       </details>
@@ -243,7 +243,7 @@
       <input type="file" id="arquivoFoto" accept="image/jpeg,image/png" onchange="aoEscolherFoto()"><br><br>
       <label class="termo">
         <input type="checkbox" id="termoUso" onchange="atualizarBotoes()">
-        Tenho direito de usar esta imagem e, se houver pessoas nela, elas concordam com o envio da foto ao Azure para análise.
+        Tenho direito de usar esta imagem e, se houver pessoas nela, elas concordam com o envio da foto ao Gemini para análise.
       </label>
       <p id="statusFoto" class="status"></p>
       <div id="previaArea" hidden>
@@ -258,26 +258,26 @@
     </section>
 
     <section class="cartao" id="etapa2" hidden>
-      <h2>Etapa 2 - IA 1: Azure Vision analisa a imagem</h2>
+      <h2>Etapa 2 - IA 1: Gemini analisa a imagem (visão)</h2>
       <details class="como">
         <summary>Como funciona esta etapa</summary>
         <ul>
-          <li>O navegador envia os bytes da foto ao Azure com um <code>fetch</code> (método POST).</li>
-          <li>A chave vai no cabeçalho <code>Ocp-Apim-Subscription-Key</code>.</li>
-          <li>O Azure devolve um JSON com descrição, tags, objetos e cores.</li>
-          <li>Esse resultado será reaproveitado pelo Groq (etapa 3) e pelo Gemini (etapa 4).</li>
+          <li>O navegador converte a foto em texto base64 e a envia ao Gemini, junto com um pedido (prompt), usando <code>fetch</code> (método POST).</li>
+          <li>A chave vai no cabeçalho <code>x-goog-api-key</code>.</li>
+          <li>O Gemini devolve um JSON com descrição, objetos, cores, iluminação, clima, pontos a melhorar e se há pessoas.</li>
+          <li>Esse resultado será reaproveitado pelo Groq (etapa 3) e pelo OpenRouter (etapa 4).</li>
         </ul>
       </details>
 
-      <button id="btnAzure" onclick="analisarComAzure()" disabled>Analisar com Azure Vision</button>
-      <p id="statusAzure" class="status"></p>
+      <button id="btnVisao" onclick="analisarComGemini()" disabled>Analisar com Gemini</button>
+      <p id="statusVisao" class="status"></p>
       <p id="avisoPessoas" class="alerta" hidden>
         Atenção: a análise indica que pode haver pessoas na foto. Confirme que você tem autorização para usar e publicar esta imagem.
       </p>
-      <pre id="resultadoAzure" class="caixa" hidden></pre>
+      <pre id="resultadoVisao" class="caixa" hidden></pre>
       <details>
-        <summary>Ver JSON bruto devolvido pelo Azure</summary>
-        <pre id="jsonAzure" class="caixa">Aguardando análise...</pre>
+        <summary>Ver JSON bruto devolvido pelo Gemini</summary>
+        <pre id="jsonVisao" class="caixa">Aguardando análise...</pre>
       </details>
 
       <div class="navegacao">
@@ -291,7 +291,7 @@
       <details class="como">
         <summary>Como funciona esta etapa</summary>
         <ul>
-          <li>O Groq recebe a análise do Azure (texto) e o seu pedido, e responde com um JSON: <code>explicacao</code> e <code>comando</code>.</li>
+          <li>O Groq recebe a análise do Gemini (texto) e o seu pedido, e responde com um JSON: <code>explicacao</code> e <code>comando</code>.</li>
           <li>Você revisa (e pode editar) e só então o ImageMagick roda o comando, dentro do navegador.</li>
           <li>O ImageMagick roda dentro do navegador (WebAssembly), não em servidor.</li>
         </ul>
@@ -324,12 +324,13 @@
     </section>
 
     <section class="cartao" id="etapa4" hidden>
-      <h2>Etapa 4 - IA 3: Gemini escreve o post</h2>
+      <h2>Etapa 4 - IA 3: OpenRouter escreve o post</h2>
       <details class="como">
         <summary>Como funciona esta etapa</summary>
         <ul>
-          <li>Montamos um prompt com a rede social, o tom, o seu contexto e a análise do Azure.</li>
-          <li>Cada rede tem regras próprias (tamanho, hashtags) no objeto <code>REGRAS_REDE</code>.</li>
+          <li>Montamos um prompt com a rede social, o tom, o seu contexto e a análise do Gemini.</li>
+          <li>O OpenRouter é um portal que dá acesso a vários modelos; o modelo <code>openrouter/free</code> escolhe um modelo gratuito disponível.</li>
+          <li>Cada rede tem regras próprias (tamanho, hashtags) na função <code>regrasDaRede</code>.</li>
           <li>O prompt manda não inventar fatos nem descrever pessoas.</li>
           <li>O texto aparece numa caixa editável: o sistema <strong>não publica sozinho</strong>.</li>
         </ul>
@@ -357,8 +358,8 @@
       <label>Contexto opcional (local, equipamento, história da foto)
         <input type="text" id="contextoPost" placeholder="Ex: pôr do sol em Ouro Preto, foto feita com celular">
       </label>
-      <button id="btnGemini" onclick="gerarPostComGemini()" disabled>Gerar post com Gemini</button>
-      <p id="statusGemini" class="status"></p>
+      <button id="btnPost" onclick="gerarPostComOpenRouter()" disabled>Gerar post com OpenRouter</button>
+      <p id="statusPost" class="status"></p>
       <label>Post gerado (edite à vontade antes de publicar):
         <textarea id="textoPost" rows="9" placeholder="O texto do post aparece aqui"></textarea>
       </label>
@@ -375,7 +376,7 @@
       <details class="como">
         <summary>Como funciona esta etapa</summary>
         <ul>
-          <li>Cada ação (foto, Azure, Groq, ImageMagick, Gemini) é guardada no array <code>historico</code>, só na memória.</li>
+          <li>Cada ação (foto, Gemini, Groq, ImageMagick, OpenRouter) é guardada no array <code>historico</code>, só na memória.</li>
           <li>[OK] = deu certo; [ERRO] = falhou. Nada é salvo depois que a página é fechada.</li>
         </ul>
       </details>
@@ -404,7 +405,7 @@
   <script>
     let bytesBase = null;
     let fotoPronta = false;
-    let analiseAzure = null;
+    let analiseVisao = null;
     let analiseConcluida = false;
     let etapaAtual = 1;
     const TOTAL_ETAPAS = 5;
@@ -507,9 +508,9 @@
     function atualizarBotoes() {
       pegar("btnProx1").disabled = !(fotoPronta && pegar("termoUso").checked);
       pegar("btnProx2").disabled = !analiseConcluida;
-      pegar("btnAzure").disabled = !(fotoPronta && pegar("termoUso").checked);
+      pegar("btnVisao").disabled = !(fotoPronta && pegar("termoUso").checked);
       pegar("btnComando").disabled = !analiseConcluida;
-      pegar("btnGemini").disabled = !analiseConcluida;
+      pegar("btnPost").disabled = !analiseConcluida;
       pegar("btnAplicar").disabled = !(fotoPronta && pegar("campoComando").value.trim() !== "");
     }
 
@@ -558,16 +559,16 @@
 
       fotoPronta = false;
       analiseConcluida = false;
-      analiseAzure = null;
+      analiseVisao = null;
       bytesBase = null;
-      pegar("resultadoAzure").hidden = true;
+      pegar("resultadoVisao").hidden = true;
       pegar("avisoPessoas").hidden = true;
-      pegar("jsonAzure").innerText = "Aguardando análise...";
+      pegar("jsonVisao").innerText = "Aguardando análise...";
       pegar("areaResultado").hidden = true;
       pegar("comandoCompleto").hidden = true;
       pegar("campoComando").value = "";
       pegar("explicacaoGroq").innerText = "";
-      mostrarStatus("statusAzure", "", "");
+      mostrarStatus("statusVisao", "", "");
       mostrarStatus("statusGroq", "", "");
       mostrarStatus("statusAplicar", "", "");
       atualizarBotoes();
@@ -608,92 +609,113 @@
       atualizarBotoes();
     }
 
-    async function chamarAzureVision(chave, endpoint) {
-      const urlAPI = endpoint.replace(/\/$/, "") + "/vision/v3.2/analyze?visualFeatures=Description,Tags,Color,Objects&language=pt";
+    function bytesParaBase64(bytes) {
+      let binario = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binario = binario + String.fromCharCode(bytes[i]);
+      }
+      return btoa(binario);
+    }
+
+    async function chamarGeminiVisao(chave, modelo) {
+      const urlAPI = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent";
+
+      const prompt =
+        "Você é um especialista em fotografia. Analise esta foto e responda SOMENTE com um JSON válido, sem texto fora dele, neste formato: " +
+        '{"descricao": "1 a 2 frases em português descrevendo a cena", ' +
+        '"objetos": ["principais objetos ou elementos"], ' +
+        '"cores_dominantes": ["cores principais"], ' +
+        '"iluminacao": "ex: luz dourada, contraluz, foto escura, luz estourada", ' +
+        '"clima": "ex: calmo, vibrante, dramático", ' +
+        '"pontos_a_melhorar": "ex: pouco contraste, tons frios, falta de nitidez", ' +
+        '"tem_pessoas": true ou false}. ' +
+        "Não tente identificar pessoas pelo rosto.";
 
       const resposta = await fetch(urlAPI, {
         method: "POST",
         headers: {
-          "Content-Type": "application/octet-stream",
-          "Ocp-Apim-Subscription-Key": chave
+          "Content-Type": "application/json",
+          "x-goog-api-key": chave
         },
-        body: bytesBase
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: "image/jpeg", data: bytesParaBase64(bytesBase) } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
       });
 
       if (!resposta.ok) {
-        throw new Error(await lerErroDaResposta(resposta, "Azure Vision"));
+        throw new Error(await lerErroDaResposta(resposta, "Gemini"));
       }
-      return await resposta.json();
+      const dados = await resposta.json();
+      if (!dados.candidates || dados.candidates.length === 0 || !dados.candidates[0].content) {
+        throw new Error("O Gemini não devolveu texto (a resposta pode ter sido bloqueada pelos filtros de segurança).");
+      }
+      return dados.candidates[0].content.parts[0].text;
     }
 
     function resumoAnalise(dados) {
       let texto = "";
-      if (dados.metadata) {
-        texto = texto + "Tamanho: " + dados.metadata.width + "x" + dados.metadata.height + " px\n";
+      if (dados.descricao) {
+        texto = texto + "Descrição: " + dados.descricao + "\n";
       }
-      if (dados.description && dados.description.captions && dados.description.captions.length > 0) {
-        const legenda = dados.description.captions[0];
-        texto = texto + "Descrição: " + legenda.text + " (confiança " + Math.round(legenda.confidence * 100) + "%)\n";
+      if (dados.objetos) {
+        texto = texto + "Objetos: " + dados.objetos + "\n";
       }
-      if (dados.tags && dados.tags.length > 0) {
-        texto = texto + "Tags: ";
-        for (let i = 0; i < dados.tags.length && i < 12; i++) {
-          texto = texto + dados.tags[i].name + " ";
-        }
-        texto = texto + "\n";
+      if (dados.cores_dominantes) {
+        texto = texto + "Cores dominantes: " + dados.cores_dominantes + "\n";
       }
-      if (dados.objects && dados.objects.length > 0) {
-        texto = texto + "Objetos: ";
-        for (let j = 0; j < dados.objects.length; j++) {
-          texto = texto + dados.objects[j].object + " ";
-        }
-        texto = texto + "\n";
+      if (dados.iluminacao) {
+        texto = texto + "Iluminação: " + dados.iluminacao + "\n";
       }
-      if (dados.color) {
-        texto = texto + "Foto em preto e branco: " + dados.color.isBWImg + "\n";
-        texto = texto + "Cor de fundo dominante: " + dados.color.dominantColorBackground + "\n";
-        texto = texto + "Cor de primeiro plano dominante: " + dados.color.dominantColorForeground + "\n";
-        texto = texto + "Cor de destaque: #" + dados.color.accentColor + "\n";
+      if (dados.clima) {
+        texto = texto + "Clima: " + dados.clima + "\n";
+      }
+      if (dados.pontos_a_melhorar) {
+        texto = texto + "Pontos a melhorar: " + dados.pontos_a_melhorar + "\n";
       }
       return texto;
     }
 
     function temPessoas(dados) {
-      const texto = JSON.stringify(dados.tags) + JSON.stringify(dados.objects);
-      const minusculo = texto.toLowerCase();
-      if (minusculo.indexOf("person") !== -1 || minusculo.indexOf("pessoa") !== -1) {
+      if (dados.tem_pessoas === true || dados.tem_pessoas === "true") {
         return true;
       }
       return false;
     }
 
-    async function analisarComAzure() {
-      const chave = pegar("chaveAzure").value.trim();
-      const endpoint = pegar("endpointAzure").value.trim();
+    async function analisarComGemini() {
+      const chave = pegar("chaveGemini").value.trim();
+      const modelo = pegar("modeloGemini").value.trim();
 
-      if (chave === "" || endpoint === "") {
-        mostrarStatus("statusAzure", "Preencha o endpoint e a chave do Azure no quadro de chaves (topo da página).", "erro");
+      if (chave === "" || modelo === "") {
+        mostrarStatus("statusVisao", "Preencha a chave e o modelo do Gemini no quadro de chaves (topo da página).", "erro");
         return;
       }
 
-      mostrarStatus("statusAzure", "Analisando a imagem na nuvem Azure...", "carregando");
-      pegar("btnAzure").disabled = true;
+      mostrarStatus("statusVisao", "Gemini está analisando a imagem...", "carregando");
+      pegar("btnVisao").disabled = true;
 
       try {
-        const dados = await chamarAzureVision(chave, endpoint);
-        analiseAzure = dados;
+        const texto = await chamarGeminiVisao(chave, modelo);
+        const dados = extrairJSON(texto);
+        analiseVisao = dados;
         analiseConcluida = true;
 
-        pegar("jsonAzure").innerText = JSON.stringify(dados, null, 2);
-        pegar("resultadoAzure").innerText = resumoAnalise(dados);
-        pegar("resultadoAzure").hidden = false;
+        pegar("jsonVisao").innerText = JSON.stringify(dados, null, 2);
+        pegar("resultadoVisao").innerText = resumoAnalise(dados);
+        pegar("resultadoVisao").hidden = false;
         pegar("avisoPessoas").hidden = !temPessoas(dados);
 
-        mostrarStatus("statusAzure", "Análise concluída. Conteúdo gerado por IA: pode conter erros.", "ok");
-        registrarHistorico("Azure Vision", "imagem analisada", true);
+        mostrarStatus("statusVisao", "Análise concluída. Conteúdo gerado por IA: pode conter erros.", "ok");
+        registrarHistorico("Gemini (visão)", "imagem analisada", true);
       } catch (erro) {
-        mostrarStatus("statusAzure", traduzirErro(erro, "Azure Vision"), "erro");
-        registrarHistorico("Azure Vision", "falha na análise", false);
+        mostrarStatus("statusVisao", traduzirErro(erro, "Gemini"), "erro");
+        registrarHistorico("Gemini (visão)", "falha na análise", false);
       } finally {
         atualizarBotoes();
       }
@@ -730,7 +752,7 @@
     }
 
     async function chamarGroq(chave, modelo, pedido) {
-      const mensagem = "Análise da foto (feita pelo Azure Vision):\n" + resumoAnalise(analiseAzure) +
+      const mensagem = "Análise da foto (feita pelo Gemini):\n" + resumoAnalise(analiseVisao) +
                        "\nPedido do usuário: " + pedido;
 
       const resposta = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -844,39 +866,38 @@
       return "Legenda curta e direta (até 150 caracteres) com 3 a 5 hashtags populares.";
     }
 
-    async function chamarGemini(chave, modelo, prompt) {
-      const urlAPI = "https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent";
-
-      const resposta = await fetch(urlAPI, {
+    async function chamarOpenRouter(chave, modelo, prompt) {
+      const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": chave
+          "Authorization": "Bearer " + chave
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }]
+          model: modelo,
+          messages: [{ role: "user", content: prompt }]
         })
       });
 
       if (!resposta.ok) {
-        throw new Error(await lerErroDaResposta(resposta, "Gemini"));
+        throw new Error(await lerErroDaResposta(resposta, "OpenRouter"));
       }
       const dados = await resposta.json();
-      if (!dados.candidates || dados.candidates.length === 0 || !dados.candidates[0].content) {
-        throw new Error("O Gemini não devolveu texto (a resposta pode ter sido bloqueada pelos filtros de segurança).");
+      if (!dados.choices || dados.choices.length === 0 || !dados.choices[0].message.content) {
+        throw new Error("O OpenRouter não devolveu texto. Tente de novo ou troque o modelo.");
       }
-      return dados.candidates[0].content.parts[0].text;
+      return dados.choices[0].message.content;
     }
 
-    async function gerarPostComGemini() {
-      const chave = pegar("chaveGemini").value.trim();
-      const modelo = pegar("modeloGemini").value.trim();
+    async function gerarPostComOpenRouter() {
+      const chave = pegar("chaveOpenRouter").value.trim();
+      const modelo = pegar("modeloOpenRouter").value.trim();
       const rede = pegar("redeSocial").value;
       const tom = pegar("tomPost").value;
       let contexto = pegar("contextoPost").value.trim();
 
       if (chave === "" || modelo === "") {
-        mostrarStatus("statusGemini", "Preencha a chave e o modelo do Gemini no quadro de chaves (topo da página).", "erro");
+        mostrarStatus("statusPost", "Preencha a chave e o modelo do OpenRouter no quadro de chaves (topo da página).", "erro");
         return;
       }
       if (contexto === "") {
@@ -886,24 +907,24 @@
       const prompt =
         "Você é um social media especialista em fotografia. Escreva em português do Brasil um post para " + rede +
         ", em tom " + tom + ".\n\n" +
-        "O que sabemos sobre a foto (análise automática):\n" + resumoAnalise(analiseAzure) + "\n" +
+        "O que sabemos sobre a foto (análise automática):\n" + resumoAnalise(analiseVisao) + "\n" +
         "Contexto informado pelo fotógrafo: " + contexto + "\n\n" +
         "Regras da rede: " + regrasDaRede(rede) + "\n" +
         "Não invente fatos que não estejam na análise ou no contexto. Não identifique nem descreva pessoas pelo rosto. " +
         "Responda exatamente neste formato:\n" +
         "LEGENDA: ...\nHASHTAGS: ...\nTEXTO ALTERNATIVO: (uma frase curta descrevendo a foto para acessibilidade)";
 
-      mostrarStatus("statusGemini", "Gemini está escrevendo o post...", "carregando");
-      pegar("btnGemini").disabled = true;
+      mostrarStatus("statusPost", "O modelo está escrevendo o post...", "carregando");
+      pegar("btnPost").disabled = true;
 
       try {
-        const texto = await chamarGemini(chave, modelo, prompt);
+        const texto = await chamarOpenRouter(chave, modelo, prompt);
         pegar("textoPost").value = texto.trim();
-        mostrarStatus("statusGemini", "Post gerado. Conteúdo gerado por IA: revise antes de publicar.", "ok");
-        registrarHistorico("Gemini", "post gerado para " + rede, true);
+        mostrarStatus("statusPost", "Post gerado. Conteúdo gerado por IA: revise antes de publicar.", "ok");
+        registrarHistorico("OpenRouter", "post gerado para " + rede, true);
       } catch (erro) {
-        mostrarStatus("statusGemini", traduzirErro(erro, "Gemini"), "erro");
-        registrarHistorico("Gemini", "falha ao gerar o post", false);
+        mostrarStatus("statusPost", traduzirErro(erro, "OpenRouter"), "erro");
+        registrarHistorico("OpenRouter", "falha ao gerar o post", false);
       } finally {
         atualizarBotoes();
       }
@@ -912,15 +933,15 @@
     async function copiarPost() {
       const texto = pegar("textoPost").value;
       if (texto.trim() === "") {
-        mostrarStatus("statusGemini", "Não há texto para copiar.", "erro");
+        mostrarStatus("statusPost", "Não há texto para copiar.", "erro");
         return;
       }
       try {
         await navigator.clipboard.writeText(texto);
-        mostrarStatus("statusGemini", "Texto copiado!", "ok");
+        mostrarStatus("statusPost", "Texto copiado!", "ok");
       } catch (erro) {
         pegar("textoPost").select();
-        mostrarStatus("statusGemini", "Não consegui copiar automaticamente. Use Ctrl+C no texto selecionado.", "erro");
+        mostrarStatus("statusPost", "Não consegui copiar automaticamente. Use Ctrl+C no texto selecionado.", "erro");
       }
     }
 
